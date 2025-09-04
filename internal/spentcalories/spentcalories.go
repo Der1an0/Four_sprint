@@ -92,8 +92,8 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 	// Получаем значения из строки
 	steps, activityType, duration, err := parseTraining(data)
 	if err != nil {
-		log.Println("Ошибка парсинга:", err)
-		return "", nil
+		log.Println("Ошибка парсинга:")
+
 	}
 	// Проверяем данные на корректность
 	if weight <= 0 {
@@ -129,7 +129,7 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 
 	// Форматируем результат
 	durationHours := duration.Hours()
-	result := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f",
+	result := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n",
 		activityType, durationHours, distanceKm, speed, calories)
 	return result, nil
 }

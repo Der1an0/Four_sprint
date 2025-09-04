@@ -2,9 +2,11 @@ package daysteps
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/Yandex-Practicum/tracker/internal/spentcalories"
 )
@@ -25,11 +27,27 @@ func parsePackage(data string) (int, time.Duration, error) {
 		return 0, 0, fmt.Errorf("неверный формат данных, ожидается: 'шаги, продолжительность'")
 	}
 
+	// Проверяем наличие пробелов в исходной строке ДО обработки
+	if strings.ContainsAny(data, " \t\n\r") {
+		return 0, 0, fmt.Errorf("неверный формат: пробелы не допускаются")
+	}
+
 	// Преобразуем количество шагов в int
 	stepsStr := strings.TrimSpace(parts[0])
-	steps, err := strconv.Atoi(stepsStr)
+
+	// Проверяем на нечисловые символы и пробелы
+	for i, char := range stepsStr {
+		if i == 0 && char == '+' {
+			continue // разрешаем плюс в начале
+		}
+		if !unicode.IsDigit(char) {
+			return 0, 0, fmt.Errorf("неверный формат количества шагов: содержит нечисловые символы")
+		}
+	}
+	cleanStepsStr := strings.TrimPrefix(stepsStr, "+")
+	steps, err := strconv.Atoi(cleanStepsStr)
 	if err != nil {
-		return 0, 0, fmt.Errorf("неверный формат количества шагов")
+		return 0, 0, fmt.Errorf("неверный формат количества шагов: %w", err)
 	}
 
 	// Проверяем, что количество шагов больше нуля
@@ -56,13 +74,16 @@ func parsePackage(data string) (int, time.Duration, error) {
 
 func DayActionInfo(data string, weight, height float64) string {
 	steps, duration, err := parsePackage(data)
+
 	// Получаем данные о количестве шагов и продолжительности
 	if err != nil {
-		fmt.Errorf("ошибка получения данных:")
+		log.Println("ошибка получения данных:", err)
 		return ""
 	}
+
 	// Проверяем, что количество шагов больше нуля
 	if steps <= 0 {
+		log.Println("количество шагов должно быть положительным")
 		return ""
 	}
 
@@ -75,7 +96,7 @@ func DayActionInfo(data string, weight, height float64) string {
 	// Вычисляем количество калорий
 	calories, err := spentcalories.WalkingSpentCalories(steps, weight, height, duration)
 
-	result := fmt.Sprintf("Количество шагов: %d.\nДистанция составила %.2f км.\nВы сожгли %.2f ккал.",
+	result := fmt.Sprintf("Количество шагов: %d.\nДистанция составила %.2f км.\nВы сожгли %.2f ккал.\n",
 		steps, distanceKm, calories)
 
 	return result
